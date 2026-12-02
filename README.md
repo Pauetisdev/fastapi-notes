@@ -2,7 +2,7 @@
 
 API backend hecha con FastAPI para llevar una lista de tareas. Cada tarea tiene título, contenido y fecha de vencimiento. Los datos se guardan en SQLite.
 
-La lógica no está metida en los endpoints. Hay una clase `NoteManager` que se encarga de crear la tarea, limpiar el contenido, marcarla como hecha y consultar las que ya han caducado. El acceso a la base de datos va aparte, detrás de un repositorio (Implementación del patrón repository), así el servicio no depende de cómo se persiste.
+Arquitectura y Patrones de Diseño: El proyecto implementa una arquitectura desacoplada basada en el Patrón Repository (SQLiteNoteRepository) e Inyección de Dependencias (Depends), separando completamente la capa de acceso a datos de la lógica de negocio (NoteManager) y de los endpoints HTTP.
 
 ## Arrancar la API
 
@@ -73,7 +73,7 @@ No devuelve cuerpo. Si el id no existe, **404**.
 Con la API en marcha, desde `project-2`:
 
 ```bash
-python test_python.py
+python test_api.py
 ```
 
 El script usa `requests` contra `localhost`. Comprueba el código HTTP y, en los GET, también el cuerpo. Incluye peticiones con datos incorrectos para ver que la API responde 404 o 422.
