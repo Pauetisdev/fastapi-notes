@@ -1,11 +1,13 @@
 from pydantic import BaseModel, Field, ConfigDict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 #region Input Schemas
 class BaseNote(BaseModel):
     title: str = Field(..., min_length = 2, description="Note title")
     content: str = Field(..., min_length = 3, description="Note content")
-    deadline: datetime = Field(..., description="Note deadline")
+    deadline: datetime = Field(
+        default_factory=lambda: datetime.now() + timedelta(days=7),
+        description="Note deadline")
 
 class CreateNote(BaseNote):
     pass
