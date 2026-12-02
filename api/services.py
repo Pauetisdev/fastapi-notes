@@ -7,6 +7,7 @@ from .models import NotesDB
 from .schemas import CreateNote
 
 class NoteRepository(ABC):
+    """Interface for storing and reading notes."""
 
     @abstractmethod
     async def create(self, title: str, content: str, deadline: datetime) -> NotesDB: ...
@@ -25,6 +26,8 @@ class NoteRepository(ABC):
 
 #region SQLite Repository Implementation
 class SQLiteNoteRepository(NoteRepository):
+    """SQLite implementation of NoteRepository."""
+
     def __init__(self, db: AsyncSession):
         self._db = db
 
@@ -65,6 +68,8 @@ class SQLiteNoteRepository(NoteRepository):
 #endregion
 #region Logic Service
 class NoteManager:
+    """Business rules for notes: create, read, update, delete, and content checks."""
+
     def __init__(self, repository: NoteRepository):
         self._repository = repository
         self._forbidden_words: tuple[str, ...] = ("spam", "phishing", "malware", "fraude", "estafa",)
@@ -90,6 +95,7 @@ class NoteManager:
         return await self._repository.delete(note_id)
 
     def clean_content(self, content: str) -> str:
+        """Replace forbidden words with asterisks of the same length."""
         for word in self._forbidden_words:
             stars = "*" * len(word)
             content = content.replace(word, stars)

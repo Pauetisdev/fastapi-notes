@@ -9,6 +9,7 @@ import logging
 
 @asynccontextmanager
 async def lifespan(app:FastAPI):
+    """Create the database tables when the app starts."""
     await init_db()
     yield
 
@@ -20,20 +21,24 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 async def get_note_manager(db: AsyncSession = Depends(get_db)) -> NoteManager:
+    """Build a NoteManager bound to the current database session."""
     repository = SQLiteNoteRepository(db)
     return NoteManager(repository)
 
 #region EndPoints
 @app.post("/notes", response_model=NoteResponse, status_code=status.HTTP_201_CREATED, tags=["Notes"])
 async def create_note(note_data: CreateNote, manager: NoteManager = Depends(get_note_manager)):
+    """Create a note and return it."""
     return await manager.add_note(note_data)
 
 @app.get("/notes/expired", response_model=list[ExpiredNoteResponse], tags=["Notes"])
 async def get_expired_notes(manager: NoteManager = Depends(get_note_manager)):
+    """Return notes whose deadline has already passed."""
     return await manager.expired_notes()
 
 @app.get("/notes/{note_id}", response_model=NoteResponse, tags=["Notes"])
 async def get_note_by_id(note_id: int, manager: NoteManager = Depends(get_note_manager)):
+    """Return one note by id, or 404 if it does not exist."""
     note = await manager.get_note(note_id)
     if not note:
         logger.warning(f"Note {note_id} not found")
@@ -42,6 +47,7 @@ async def get_note_by_id(note_id: int, manager: NoteManager = Depends(get_note_m
 
 @app.patch("/notes/{note_id}", response_model=NoteResponse, tags=["Notes"])
 async def update_complete_notes(note_id: int, note_update: UpdateNote, manager: NoteManager = Depends(get_note_manager)):
+    """Mark a note as done or not done. Returns 404 if missing."""
     updated_note = await manager.complete_note(note_id, note_update.is_done)
     if not updated_note:
         logger.warning(f"Note {note_id} not found")
@@ -50,6 +56,7 @@ async def update_complete_notes(note_id: int, note_update: UpdateNote, manager: 
 
 @app.delete("/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Notes"])
 async def delete_note(note_id: int, manager: NoteManager = Depends(get_note_manager)):
+    """Delete a note. Returns 404 if it does not exist."""
     deleted = await manager.remove_note(note_id)
     if not deleted:
         logger.warning(f"Note {note_id} not found")
