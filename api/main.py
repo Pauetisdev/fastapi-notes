@@ -1,0 +1,57 @@
+from fastapi import FastAPI, HTTPException, Depends, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from contextlib import asynccontextmanager
+
+from .database import init_db, get_db
+from .services import SQLiteNoteRepository, NoteManager
+from .schemas import CreateNote, NoteResponse, UpdateNote, ExpiredNoteResponse
+import logging
+
+@asynccontextmanager
+async def lifespan(app:FastAPI):
+    await init_db()
+    yield
+
+app = FastAPI(title="Notes API", lifespan=lifespan)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format=f"%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+logger = logging.getLogger(__name__)
+
+async def get_note_manager(db: AsyncSession = Depends(get_db)) -> NoteManager:
+    repository = SQLiteNoteRepository(db)
+    return NoteManager(repository)
+
+#region EndPoints
+@app.post("/notes", response_model=NoteResponse, status_code=status.HTTP_201_CREATED, tags=["Notes"])
+async def create_note(note_data: CreateNote, manager: NoteManager = Depends(get_note_manager)):
+    return await manager.add_note(note_data)
+
+@app.get("/notes/expired", response_model=list[ExpiredNoteResponse], tags=["Notes"])
+async def get_expired_notes(manager: NoteManager = Depends(get_note_manager)):
+    return await manager.expired_notes()
+
+@app.get("/notes/{note_id}", response_model=NoteResponse, tags=["Notes"])
+async def get_note_by_id(note_id: int, manager: NoteManager = Depends(get_note_manager)):
+    note = await manager.get_note(note_id)
+    if not note:
+        logger.warning(f"Note {note_id} not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    return note
+
+@app.patch("/notes/{note_id}", response_model=NoteResponse, tags=["Notes"])
+async def update_complete_notes(note_id: int, note_update: UpdateNote, manager: NoteManager = Depends(get_note_manager)):
+    updated_note = await manager.complete_note(note_id, note_update.is_done)
+    if not updated_note:
+        logger.warning(f"Note {note_id} not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    return updated_note
+
+@app.delete("/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Notes"])
+async def delete_note(note_id: int, manager: NoteManager = Depends(get_note_manager)):
+    deleted = await manager.remove_note(note_id)
+    if not deleted:
+        logger.warning(f"Note {note_id} not found")
+        raise HTTPException(status_code = status.HTTP_404_NOT_FOUND, detail="Note not found")
+#endregion
