@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from contextlib import asynccontextmanager
 
 from .database import init_db, get_db
-from .services import SQLiteNoteRepository, NoteManager
+from .services import PostgresNoteRepository, NoteManager
 from .schemas import CreateNote, NoteResponse, UpdateNote, ExpiredNoteResponse
 import logging
 
@@ -22,18 +22,28 @@ logger = logging.getLogger(__name__)
 
 async def get_note_manager(db: AsyncSession = Depends(get_db)) -> NoteManager:
     """Build a NoteManager bound to the current database session."""
-    repository = SQLiteNoteRepository(db)
+    repository = PostgresNoteRepository(db)
     return NoteManager(repository)
 
 #region EndPoints
 @app.post("/notes", response_model=NoteResponse, status_code=status.HTTP_201_CREATED, tags=["Notes"])
 async def create_note(note_data: CreateNote, manager: NoteManager = Depends(get_note_manager)):
     """Create a note and return it."""
-    return await manager.add_note(note_data)
+    created_note = await manager.add_note(note_data)
+    logger.info(f"Note created with id={created_note.id}")
+    return created_note
+
+@app.get("/notes", response_model=list[NoteResponse], tags=["Notes"])
+async def get_all_notes(manager: NoteManager = Depends(get_note_manager)):
+    """Return all existing notes."""
+    notes = await manager.expired_notes()
+    logger.info(f"Fetched {len(notes)} notes")
+    return notes
 
 @app.get("/notes/expired", response_model=list[ExpiredNoteResponse], tags=["Notes"])
 async def get_expired_notes(manager: NoteManager = Depends(get_note_manager)):
     """Return notes whose deadline has already passed."""
+    logger.info("Fetching expired notes")
     return await manager.expired_notes()
 
 @app.get("/notes/{note_id}", response_model=NoteResponse, tags=["Notes"])

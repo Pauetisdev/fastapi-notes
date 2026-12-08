@@ -5,12 +5,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from .models import NotesDB
 from .schemas import CreateNote
+import logging
+
+logger = logging.getLogger(__name__)
 
 class NoteRepository(ABC):
     """Interface for storing and reading notes."""
 
     @abstractmethod
     async def create(self, title: str, content: str, deadline: datetime) -> NotesDB: ...
+
+    @abstractmethod
+    async def get_all(self) -> list[NotesDB]: ...
 
     @abstractmethod
     async def get_by_id(self, note_id :int) -> NotesDB | None: ...
@@ -25,8 +31,8 @@ class NoteRepository(ABC):
     async def delete(self, note_id: int) -> bool: ...
 
 #region SQLite Repository Implementation
-class SQLiteNoteRepository(NoteRepository):
-    """SQLite implementation of NoteRepository."""
+class PostgresNoteRepository(NoteRepository):
+    """Postgres implementation of NoteRepository."""
 
     def __init__(self, db: AsyncSession):
         self._db = db
@@ -37,6 +43,11 @@ class SQLiteNoteRepository(NoteRepository):
         await self._db.commit()
         await self._db.refresh(notes)
         return notes
+
+    async def get_all(self) -> list[NotesDB]:
+        query = select(NotesDB)
+        result = await self._db.execute(query)
+        return list(result.scalars().all())
 
     async def get_by_id(self, note_id: int)-> NotesDB | None:
         query = select(NotesDB).where(NotesDB.id == note_id)
@@ -76,11 +87,15 @@ class NoteManager:
 
     async def add_note (self, note_data : CreateNote) -> NotesDB:
         clean_content = self.clean_content(note_data.content)
+        logger.info("Content has been cleaned.")
         return await self._repository.create(
             title = note_data.title,
             content = clean_content,
             deadline = note_data.deadline
         )
+    
+    async def get_all_notes(self) -> list[NotesDB]:
+        return await self._repository.get_all()
 
     async def get_note(self, note_id: int) -> NotesDB | None:
         return await self._repository.get_by_id(note_id)
