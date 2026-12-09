@@ -1,4 +1,7 @@
-from fastapi import FastAPI, HTTPException, Depends, status
+from fastapi import FastAPI, HTTPException, Depends, status, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from contextlib import asynccontextmanager
 
@@ -19,6 +22,11 @@ logging.basicConfig(
     level=logging.INFO,
     format=f"%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+@app.exception_handler(RequestValidationError)
+async def _(request: Request, exc: RequestValidationError):
+    logger.warning(f"422 {request.url.path}: {exc.errors()}")
+    return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content={"detail": exc.errors()})
 
 async def get_note_manager(db: AsyncSession = Depends(get_db)) -> NoteManager:
     """Build a NoteManager bound to the current database session."""
