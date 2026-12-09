@@ -1,24 +1,26 @@
 # Gestión de tareas
 
-API backend hecha con FastAPI para llevar una lista de tareas. Cada tarea tiene título, contenido y fecha de vencimiento. Los datos se guardan en SQLite.
+API backend hecha con FastAPI para llevar una lista de tareas. Cada tarea tiene título, contenido y fecha de vencimiento. Los datos se guardan en PostgreSQL.
 
-Arquitectura y Patrones de Diseño: El proyecto implementa una arquitectura desacoplada basada en el Patrón Repository (SQLiteNoteRepository) e Inyección de Dependencias (Depends), separando completamente la capa de acceso a datos de la lógica de negocio (NoteManager) y de los endpoints HTTP.
+Arquitectura y Patrones de Diseño: El proyecto implementa una arquitectura desacoplada basada en el Patrón Repository e Inyección de Dependencias (Depends), separando completamente la capa de acceso a datos de la lógica de negocio (NoteManager) y de los endpoints HTTP.
 
 ## Arrancar la API
 
-Desde la carpeta `fastapi-notes`:
+### Con Docker Compose (PostgreSQL + API)
+
+Desde la carpeta raíz del proyecto (con el archivo `.env` configurado):
 
 ```bash
-uvicorn api.main:app --reload
+docker compose up --build
 ```
 
-Queda en `http://127.0.0.1:8000`. La documentación interactiva está en `http://127.0.0.1:8000/docs`.
+Queda en `http://127.0.0.1:8000` (o en `http://127.0.0.1:8080` con Docker Compose). La documentación interactiva está en `/docs`.
 
-Al arrancar se crea `notes.db` si todavía no existe.
+Los datos se almacenan en PostgreSQL (ya no se usa SQLite ni se genera `notes.db`).
 
 ## Endpoints
 
-Las fechas van en formato ISO, por ejemplo `2026-12-31T18:00:00`.
+Las fechas van en formato de fecha (`date`), por ejemplo `2026-12-31`.
 
 ### Crear una tarea
 
@@ -28,7 +30,7 @@ Las fechas van en formato ISO, por ejemplo `2026-12-31T18:00:00`.
 {
   "title": "Entregar práctica",
   "content": "Revisar los endpoints antes de subirla",
-  "deadline": "2026-12-31T18:00:00"
+  "deadline": "2026-12-31"
 }
 ```
 
@@ -83,11 +85,15 @@ El script usa `requests` contra `localhost`. Comprueba el código HTTP y, en los
 ```
 project-2/
 ├── api/
-│   ├── main.py        # endpoints
-│   ├── schemas.py     # modelos Pydantic
-│   ├── models.py      # tabla notes
-│   ├── services.py    # NoteManager y repositorio
-│   └── database.py    # conexión SQLite
-├── test_python.py
+│   ├── __init__.py
+│   ├── main.py            # endpoints
+│   ├── schemas.py         # modelos Pydantic
+│   ├── models.py          # tabla notes
+│   ├── services.py        # NoteManager y repositorio
+│   └── database.py        # conexión PostgreSQL
+├── Dockerfile
+├── docker-compose.yaml
+├── requirements.txt
+├── test_api.py
 └── README.md
 ```
