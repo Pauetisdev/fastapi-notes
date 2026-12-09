@@ -36,7 +36,7 @@ async def create_note(note_data: CreateNote, manager: NoteManager = Depends(get_
 @app.get("/notes", response_model=list[NoteResponse], tags=["Notes"])
 async def get_all_notes(manager: NoteManager = Depends(get_note_manager)):
     """Return all existing notes."""
-    notes = await manager.expired_notes()
+    notes = await manager.get_all_notes()
     logger.info(f"Fetched {len(notes)} notes")
     return notes
 

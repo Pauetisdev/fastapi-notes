@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -13,7 +13,7 @@ class NoteRepository(ABC):
     """Interface for storing and reading notes."""
 
     @abstractmethod
-    async def create(self, title: str, content: str, deadline: datetime) -> NotesDB: ...
+    async def create(self, title: str, content: str, deadline: date) -> NotesDB: ...
 
     @abstractmethod
     async def get_all(self) -> list[NotesDB]: ...
@@ -25,7 +25,7 @@ class NoteRepository(ABC):
     async def update_status(self, note_id: int, is_done: bool) -> NotesDB | None: ...
 
     @abstractmethod
-    async def get_expired(self, reference_date: datetime) -> list[NotesDB]: ...
+    async def get_expired(self, reference_date: date) -> list[NotesDB]: ...
 
     @abstractmethod
     async def delete(self, note_id: int) -> bool: ...
@@ -37,7 +37,7 @@ class PostgresNoteRepository(NoteRepository):
     def __init__(self, db: AsyncSession):
         self._db = db
 
-    async def create(self, title: str, content: str, deadline: datetime) -> NotesDB:
+    async def create(self, title: str, content: str, deadline: date) -> NotesDB:
         notes = NotesDB(title=title, content=content, deadline=deadline)
         self._db.add(notes)
         await self._db.commit()
@@ -63,7 +63,7 @@ class PostgresNoteRepository(NoteRepository):
         await self._db.refresh(found)
         return found
 
-    async def get_expired(self, reference_date: datetime) -> list[NotesDB]:
+    async def get_expired(self, reference_date: date) -> list[NotesDB]:
         query = select(NotesDB).where(NotesDB.deadline < reference_date)
         result = await self._db.execute(query)
         return list(result.scalars().all())
@@ -104,7 +104,7 @@ class NoteManager:
         return await self._repository.update_status(note_id, is_done)
 
     async def expired_notes(self) -> list[NotesDB]:
-        return await self._repository.get_expired(datetime.now())
+        return await self._repository.get_expired(date.today())
 
     async def remove_note(self, note_id: int) -> bool:
         return await self._repository.delete(note_id)
@@ -116,6 +116,6 @@ class NoteManager:
             content = content.replace(word, stars)
         return content
 
-    def days_remaining(self, deadline: datetime) -> int:
-        return (deadline - datetime.now()).days
+    def days_remaining(self, deadline: date) -> int:
+        return (deadline - date.today()).days
 #endregion
