@@ -53,6 +53,7 @@ async def get_note_by_id(note_id: int, manager: NoteManager = Depends(get_note_m
     if not note:
         logger.warning(f"Note {note_id} not found")
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    logger.info(f"Note {note_id} recovered successfully")
     return note
 
 @app.patch("/notes/{note_id}", response_model=NoteResponse, tags=["Notes"])
@@ -71,4 +72,6 @@ async def delete_note(note_id: int, manager: NoteManager = Depends(get_note_mana
     if not deleted:
         logger.warning(f"Note {note_id} not found")
         raise HTTPException(status_code = status.HTTP_404_NOT_FOUND, detail="Note not found")
+    logger.info(f"Note: {note_id} remove successfully")
+    return
 #endregion
