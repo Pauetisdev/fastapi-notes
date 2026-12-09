@@ -1,12 +1,13 @@
 import requests
-from datetime import datetime, timedelta
+from datetime import date, timedelta
 
 BASE_URL = "http://127.0.0.1:8000"
+
 
 def test_api():
 
     # POST /notes
-    future_deadline = (datetime.now() + timedelta(days=3)).isoformat()
+    future_deadline = (date.today() + timedelta(days=3)).isoformat()
     payload = {
         "title": "Revisar proyecto",
         "content": "Limpiar correos de spam antes de entregar",
@@ -28,9 +29,9 @@ def test_api():
     res_put = requests.patch(f"{BASE_URL}/notes/{note_id}", json={"is_done": True})
     assert res_put.status_code == 200, f"Esperado 200, recibido {res_put.status_code}"
     assert res_put.json()["is_done"] is True
-    
+
     # GET /notes/expired
-    past_deadline = (datetime.now() - timedelta(days=2)).isoformat()
+    past_deadline = (date.today() - timedelta(days=2)).isoformat()
     payload = {
         "title": "Tarea caducada",
         "content": "Esta tarea venció hace dos días",
